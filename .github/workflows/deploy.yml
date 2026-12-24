@@ -1,0 +1,28 @@
+# site.zip을 풀어 GitHub Pages에 공개한다.
+name: 시험판 공개
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [site.zip, .github/workflows/deploy.yml]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -q site.zip -d site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
