@@ -1,10 +1,11 @@
-# site.zip을 풀어 GitHub Pages에 공개한다.
+# 릴리스에 올려 둔 site.zip을 받아 GitHub Pages에 공개한다.
+# site.version에 적힌 릴리스 이름을 바꿔 올리면 그 묶음이 공개된다. 옛 이름을 적으면 그때로 되돌아간다.
 name: 시험판 공개
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [site.zip, .github/workflows/deploy.yml]
+    paths: [site.version, .github/workflows/deploy.yml]
 permissions:
   contents: read
   pages: write
@@ -17,7 +18,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: unzip -q site.zip -d site
+      - name: 묶음 받아 풀기
+        run: |
+          tag="$(tr -d '[:space:]' < site.version)"
+          curl -fL --retry 3 -o "$RUNNER_TEMP/site.zip" "https://github.com/${{ github.repository }}/releases/download/${tag}/site.zip"
+          unzip -q "$RUNNER_TEMP/site.zip" -d site
+      # 같은 내용의 큰 파일은 묶음에 한 번만 넣었다. 빠진 자리를 복사해 채운다.
+      - name: 빠진 실행 파일 채우기
+        run: |
+          set -- site/_next/static/media/ort-wasm-simd-threaded.jsep.*.wasm
+          test "$#" -eq 1 && test -s "$1"
+          mkdir -p site/ort
+          cp "$1" site/ort/ort-wasm-simd-threaded.jsep.wasm
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
